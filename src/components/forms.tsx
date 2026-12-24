@@ -70,16 +70,28 @@ function Select({ options, other, otherValue, ...select }: {
   options: [string, string][]; other?: string; otherValue?: string;
 }) {
   const [chosen, setChosen] = useState(select.defaultValue);
+  // true once the person has used the list, so the cursor only jumps after their own click
+  const [used, setUsed] = useState(false);
+  const change = (value: string) => {
+    setChosen(value);
+    setUsed(true);
+  };
+
+  // "Other" turns the same box into an empty one to type in
+  if (other && chosen === "OTHER")
+    return (
+      <div className="relative">
+        <input type="hidden" name={select.name} value="OTHER" />
+        <input id={select.id} name={other} type="text" className="pr-12" defaultValue={otherValue ?? ""} maxLength={60} autoComplete="off" autoFocus={used} placeholder="Write your role" />
+        <button type="button" onClick={() => change("")} title="Choose from the list" aria-label="Choose from the list" className="absolute inset-y-0 right-0 px-4 text-slate-500 hover:text-slate-900">▾</button>
+      </div>
+    );
+
   return (
-    <>
-      <select {...select} onChange={(e) => setChosen(e.target.value)}>
-        <option value="">Choose…</option>
-        {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
-      {other && chosen === "OTHER" && (
-        <input name={other} type="text" className="mt-2" defaultValue={otherValue ?? ""} maxLength={60} autoComplete="off" aria-label="Write your role" placeholder="Write your role, e.g. FDE, DevOps" />
-      )}
-    </>
+    <select {...select} defaultValue={used ? chosen : select.defaultValue} autoFocus={used} onChange={(e) => change(e.target.value)}>
+      <option value="">Choose…</option>
+      {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+    </select>
   );
 }
 
