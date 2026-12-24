@@ -30,13 +30,15 @@ export async function notices(user: { id: string; email: string; role: "PM" | "U
     });
   }
 
-  const [asked, mine, decided, pm] = await Promise.all([
+  const [asked, mine, decided, pms] = await Promise.all([
     db.project.findMany({ where: { invitedEmails: { has: user.email }, lastDate: { gte: new Date(today()) } }, orderBy: { createdAt: "desc" } }),
     db.projectEntry.findMany({ where: { OR: [{ userId: user.id }, { projectArchivedAt: { not: null } }] }, select: { projectNameKey: true } }),
     db.joinRequest.findMany({ where: { userId: user.id, status: { in: ["ACCEPTED", "REJECTED"] } }, orderBy: { updatedAt: "desc" }, take: 10 }),
-    db.user.findFirst({ where: { role: "PM" }, select: { id: true, fullName: true } }),
+    db.user.findMany({ where: { role: "PM" }, select: { id: true, fullName: true }, take: 2 }),
   ]);
   const done = new Set(mine.map((e) => e.projectNameKey));
+  // with several PMs it is not recorded which one decided, so no name is claimed
+  const pm = pms.length === 1 ? pms[0] : undefined;
   const from = { userId: pm?.id, who: pm?.fullName ?? "The PM" };
   return [
     ...asked

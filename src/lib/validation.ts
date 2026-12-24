@@ -21,6 +21,9 @@ export const signUpSchema = z
   .object({ fullName, bsId, email, department, password, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match" });
 
+/** A PM adding another PM, with a temporary password. */
+export const newPmSchema = z.object({ fullName, bsId, email, password });
+
 export const passwordResetSchema = z
   .object({ email, password, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match" });

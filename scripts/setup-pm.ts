@@ -1,4 +1,4 @@
-// Creates the one PM account from PM_EMAIL and PM_PASSWORD, or updates it (also used if the password is forgotten).
+// Creates the first PM account from PM_EMAIL and PM_PASSWORD, or updates it (also used if the password is forgotten).
 import bcrypt from "bcryptjs";
 import { db } from "../src/lib/db";
 
@@ -10,9 +10,10 @@ if (!email || !password || password.length < 8) {
 }
 
 const passwordHash = await bcrypt.hash(password, 12);
-const pm = await db.user.findFirst({ where: { role: "PM" } });
+// the PM with this email, or else the first PM (to change their email)
 const clash = await db.user.findUnique({ where: { email } });
-if (clash && clash.id !== pm?.id) {
+const pm = clash?.role === "PM" ? clash : await db.user.findFirst({ where: { role: "PM" }, orderBy: { createdAt: "asc" } });
+if (clash && clash.role !== "PM") {
   console.error("PM_EMAIL already belongs to a User account. Use another email.");
   process.exit(1);
 }

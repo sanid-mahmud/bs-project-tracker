@@ -41,6 +41,26 @@ export async function resetPassword(_: v.FormState, form: FormData): Promise<v.F
   return { message: `New password saved for ${person.fullName}. Tell them, and ask them to change it in Settings.` };
 }
 
+/** Only a PM can make another PM; the new one sees and does everything a PM does. */
+export async function addPm(_: v.FormState, form: FormData): Promise<v.FormState> {
+  await requirePm();
+  const values = v.formValues(form);
+  const parsed = v.newPmSchema.safeParse(values);
+  // passwords are never sent back to the page
+  const typed = { fullName: values.fullName ?? "", bsId: values.bsId ?? "", email: values.email ?? "" };
+  if (!parsed.success) return v.fail(typed, v.fieldErrors(parsed.error));
+  const { password, ...person } = parsed.data;
+  if (await db.user.findUnique({ where: { email: person.email }, select: { id: true } })) return v.fail(typed, { email: "An account already uses this email" });
+  if (await db.user.findUnique({ where: { bsId: person.bsId }, select: { id: true } })) return v.fail(typed, { bsId: "An account already uses this BS ID" });
+  try {
+    await db.user.create({ data: { ...person, role: "PM", passwordHash: await bcrypt.hash(password, 12) } });
+  } catch {
+    return v.fail(typed, { email: "An account already uses this email or BS ID" });
+  }
+  revalidatePath("/pm/settings");
+  return { message: `${person.fullName} is now a PM. Give them the temporary password, and ask them to change it in Settings.` };
+}
+
 // A project is every entry that shares its name key, so these act on all of them.
 
 /** The dates that differ from what the project shows now, so saving a new name leaves everyone's dates alone. */
