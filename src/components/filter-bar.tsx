@@ -43,7 +43,7 @@ export function FilterBar({ base, params, roles, projects, placeholder = "Search
   };
 
   return (
-    <form ref={form} onSubmit={(e) => { e.preventDefault(); apply(values); }} aria-busy={pending} className={`card grid gap-3 ${roles.length ? "sm:grid-cols-[2fr_1fr_1fr_auto]" : "sm:grid-cols-[1fr_auto]"}`}>
+    <form ref={form} onSubmit={(e) => { e.preventDefault(); apply(values); }} aria-busy={pending} className={`card grid gap-2 rounded-xl p-2.5 [&>input]:rounded-lg [&>input]:py-1.5 [&>select]:rounded-lg [&>select]:py-1.5 [&>button]:rounded-lg [&>button]:py-1.5 ${roles.length ? "sm:grid-cols-[2fr_1fr_1fr_auto]" : "sm:grid-cols-[1fr_auto]"}`}>
       <input value={values.q} onChange={(e) => type(e.target.value)} placeholder={placeholder} aria-label="Search" />
       {roles.length > 0 && (
       <select value={values.role} onChange={(e) => choose({ role: e.target.value })} aria-label="Role">

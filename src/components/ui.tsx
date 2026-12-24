@@ -19,18 +19,18 @@ const TONES = [
 
 export function Stats({ items }: { items: (readonly (string | number)[])[] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-3">
       {items.map(([label, value], i) => {
         // a people count gets the people icon, the last box a tick, the rest a folder
         const icon = /people/i.test(String(label)) ? ICONS[0] : /finished|completed/i.test(String(label)) ? ICONS[2] : ICONS[1];
         return (
-          <div key={label} className={`card flex items-center justify-between gap-3 ${TONES[i % 3][0]}`}>
+          <div key={label} className={`card flex items-center justify-between gap-3 rounded-xl px-4 py-2.5 ${TONES[i % 3][0]}`}>
             <div>
-              <p className="text-sm font-semibold text-slate-500">{label}</p>
-              <p className={`mt-1 text-3xl font-bold tabular-nums ${TONES[i % 3][1]}`}>{value}</p>
+              <p className="text-xs font-semibold text-slate-500">{label}</p>
+              <p className={`text-xl font-bold tabular-nums ${TONES[i % 3][1]}`}>{value}</p>
             </div>
-            <span aria-hidden className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${TONES[i % 3][2]}`}>
-              <svg viewBox="0 0 24 24" className="h-6 w-6 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
+            <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${TONES[i % 3][2]}`}>
+              <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
             </span>
           </div>
         );
