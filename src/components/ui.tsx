@@ -3,7 +3,7 @@ export function Logo({ large }: { large?: boolean }) {
     <span className="inline-flex items-center gap-3">
       {/* Brain Station 23's mark */}
       <img src="/bs23-logo.svg" alt="Brain Station 23" width={40} height={40} className={`shrink-0 ${large ? "h-10 w-10" : "h-9 w-9"}`} />
-      <span className={`leading-none font-bold tracking-tight whitespace-nowrap text-slate-900 ${large ? "text-[1.7rem]" : "text-lg"}`}>BS Project Tracker</span>
+      <span className={`leading-none font-bold tracking-tight whitespace-nowrap text-slate-900 ${large ? "text-[1.7rem]" : "text-lg"}`}><span className="text-[#00a7e1]">BS</span> Project Tracker</span>
     </span>
   );
 }

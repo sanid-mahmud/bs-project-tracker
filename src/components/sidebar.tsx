@@ -41,7 +41,7 @@ export function Sidebar({ role, name, userId }: { role: "PM" | "USER"; name: str
       <div className="flex items-center gap-3 px-5 py-4 md:h-[4.5rem] md:border-b md:border-slate-100 md:py-0">
         {/* Brain Station 23's mark */}
         <img src="/bs23-logo.svg" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-full" />
-        <span className="text-[17px] leading-none font-bold tracking-tight whitespace-nowrap text-slate-900">BS Project Tracker</span>
+        <span className="text-[17px] leading-none font-bold tracking-tight whitespace-nowrap text-slate-900"><span className="text-[#00a7e1]">BS</span> Project Tracker</span>
       </div>
       <nav className="flex flex-wrap gap-1 p-3 md:flex-col md:pt-5">
         {LINKS[role].map(([href, label, icon]) => (
