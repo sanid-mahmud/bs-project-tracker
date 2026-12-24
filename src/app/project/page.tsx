@@ -102,7 +102,7 @@ export default async function ProjectPage({ searchParams }: { searchParams: Prom
             fields={[
               { name: "projectName", label: "Project name" },
               { name: "description", label: "Description", type: "textarea" },
-              ...(pm && !p.archivedAt
+              ...(!p.archivedAt
                 ? [
                     { name: "startDate", label: "Start date", type: "date" },
                     { name: "lastDate", label: "Project last date", type: "date" },

@@ -61,10 +61,12 @@ export async function editProject(_: v.FormState, form: FormData): Promise<v.For
   const twin = key !== oldKey && (await projectNames()).some((p) => p.key !== oldKey && looseKey(p.name) === looseKey(projectName));
   if (key !== oldKey && (twin || (await db.projectEntry.findFirst({ where: { projectNameKey: key } })) || (await db.project.findUnique({ where: { nameKey: key } }))))
     return v.fail(values, { projectName: "Another project already has this name" });
-  // dates are the PM's to set for the whole team; members change their own from My Projects
-  const dates = user.role === "PM" ? await changedDates(oldKey, values.startDate, values.lastDate) : {};
+  // the PM and the members set these for the whole team
+  const dates = await changedDates(oldKey, values.startDate, values.lastDate);
   if ("error" in dates) return v.fail(values, { lastDate: dates.error! });
   const { start, last } = dates;
+  // a passed last date finishes the project for everyone, which only the PM may do
+  if (user.role !== "PM" && last && values.lastDate < today()) return v.fail(values, { lastDate: "Choose today or a later date" });
   const open = { projectNameKey: oldKey, completedAt: null, projectArchivedAt: null };
   if (start) await db.projectEntry.updateMany({ where: open, data: { startDate: start } });
   if (last) {
