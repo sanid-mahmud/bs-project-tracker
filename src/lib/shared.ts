@@ -1,0 +1,33 @@
+export const ROLE_LABELS = {
+  FRONTEND: "Frontend",
+  BACKEND: "Backend",
+  FULL_STACK: "Full-stack",
+  TESTING: "Testing",
+  AI_ML: "AI/ML",
+  UI_UX: "UI/UX",
+  OTHER: "Other",
+} as const;
+
+export const DEPARTMENT_LABELS = { SBU: "SBU", TRAINEE: "Trainee", LND: "L&D", OTHER: "Other" } as const;
+export type DepartmentKey = keyof typeof DEPARTMENT_LABELS;
+
+export type ProjectRoleKey = keyof typeof ROLE_LABELS;
+export const roleLabel = (e: { projectRole: ProjectRoleKey; roleText: string | null }) => e.roleText ?? ROLE_LABELS[e.projectRole];
+
+export const EMAIL_DOMAIN = (process.env.ALLOWED_EMAIL_DOMAIN || "brainstation-23.com").toLowerCase();
+
+export const nameKey = (name: string) => name.trim().toLowerCase();
+
+/** Today's date (YYYY-MM-DD) in Bangladesh. */
+export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+
+/** Date-only columns are stored as midnight UTC. */
+export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+
+export const formatDateTime = (d: Date) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" }).format(d);
+
+export function dueState(lastDate: Date): "passed" | "soon" | "ok" {
+  const days = (lastDate.getTime() - Date.parse(`${today()}T00:00:00Z`)) / 86_400_000;
+  return days < 0 ? "passed" : days <= 7 ? "soon" : "ok";
+}

@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body { @apply bg-[#faf9f6] text-slate-800 antialiased; }
+  input, select, textarea {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-xs outline-none transition
+      placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/15 aria-invalid:border-red-500;
+  }
+  label { @apply mb-1.5 block text-sm font-semibold text-slate-700; }
+  h1 { @apply text-[1.7rem] leading-tight font-extrabold tracking-tight text-slate-900; }
+  h2 { @apply text-base font-bold tracking-tight text-slate-900; }
+}
+@layer components {
+  .btn, .btn-light, .btn-danger {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition
+      focus-visible:ring-4 focus-visible:ring-blue-600/30 focus-visible:outline-none active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn { @apply border-blue-800 bg-blue-800 px-4 py-2.5 text-white shadow-xs hover:bg-blue-900; }
+  .btn-light { @apply border-slate-200 bg-white px-3.5 py-2 text-slate-700 shadow-xs hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800; }
+  .btn-danger { @apply border-red-200 bg-white px-3.5 py-2 text-red-700 hover:bg-red-50; }
+  .card { @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/5; }
+  .table-wrap { @apply overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5; }
+  .table-wrap table { @apply w-full text-center text-sm; }
+  .table-wrap th { @apply border-r border-b border-blue-100 bg-blue-50 px-3 py-3 text-xs font-bold tracking-wider whitespace-nowrap text-blue-900 uppercase; }
+  .table-wrap th a:hover { @apply text-slate-900; }
+  .table-wrap td { @apply border-t border-r border-slate-200/80 px-3 py-3 align-middle transition-colors; }
+  .table-wrap th:last-child, .table-wrap td:last-child { @apply border-r-0; }
+  .table-wrap tbody tr:first-child td { @apply border-t-0; }
+  .table-wrap tbody tr:hover td:not([rowspan]) { @apply bg-blue-50/50; }
+}

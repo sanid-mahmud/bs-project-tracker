@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- redrawn from the Brain Station 23 mark so that it stays sharp at any size -->
+  <clipPath id="c"><circle cx="128" cy="128" r="126"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect width="256" height="256" fill="#00a7e1"/>
+    <g fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round">
+      <path d="M-4 108C28 108 56 136 92 134S140 108 138 80 112 46 118 26 150 4 168-4"/>
+      <path d="M158 141C186 141 196 156 212 166S240 170 262 182"/>
+    </g>
+  </g>
+</svg>
