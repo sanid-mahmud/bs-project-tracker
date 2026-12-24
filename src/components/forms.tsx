@@ -2,7 +2,9 @@
 
 import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/validation";
+import type { KnownName } from "@/lib/shared";
 import { LinkInputs } from "./link-inputs";
+import { NameInput } from "./name-input";
 import { SuggestInput, type Suggestion } from "./suggest-input";
 
 export type Field = {
@@ -14,6 +16,8 @@ export type Field = {
   multiple?: boolean;
   existing?: string[];
   autoComplete?: string;
+  /** For the name of a new project: the names already in use. */
+  taken?: { names: KnownName[]; pm?: boolean };
 };
 
 export function ActionForm({ action, fields, submit, initial = {}, hidden = {} }: {
@@ -45,6 +49,8 @@ export function ActionForm({ action, fields, submit, initial = {}, hidden = {} }
               </select>
             ) : f.type === "textarea" ? (
               <textarea {...common} rows={3} />
+            ) : f.taken ? (
+              <NameInput {...common} {...f.taken} />
             ) : f.suggestions ? (
               <SuggestInput {...common} suggestions={f.suggestions} multiple={f.multiple} />
             ) : (

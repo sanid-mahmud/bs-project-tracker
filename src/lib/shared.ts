@@ -18,6 +18,11 @@ export const EMAIL_DOMAIN = (process.env.ALLOWED_EMAIL_DOMAIN || "brainstation-2
 
 export const nameKey = (name: string) => name.trim().toLowerCase();
 
+/** "BS Tracker", "bs-tracker" and "bstracker" are one name, so it cannot be created twice. */
+export const looseKey = (name: string) => nameKey(name).replace(/[\s._-]+/g, "");
+
+export type KnownName = { key: string; name: string; finished?: boolean; mine?: boolean };
+
 /** Today's date (YYYY-MM-DD) in Bangladesh. */
 export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
 

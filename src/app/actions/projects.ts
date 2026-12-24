@@ -6,7 +6,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
 import { departmentOf } from "@/lib/department";
 import { addMember, runningProject } from "@/lib/join";
-import { nameKey, ROLE_LABELS } from "@/lib/shared";
+import { projectNames } from "@/lib/names";
+import { looseKey, nameKey, ROLE_LABELS } from "@/lib/shared";
 import * as v from "@/lib/validation";
 
 // Every query below is limited to the logged-in user's own rows.
@@ -40,10 +41,15 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
       : "You already added this project",
   };
   if (duplicate) return v.fail(values, duplicateError);
-  // someone else's project can only be joined through "Add a project", which asks the PM
+  // someone else's project can only be joined through "Add in a project", which asks the PM
   const own = id ? await db.projectEntry.findFirst({ where: { id, userId: user.id }, select: { projectNameKey: true } }) : null;
-  if (own?.projectNameKey !== projectNameKey && (await taken()))
-    return v.fail(values, { projectName: "This project already exists. Use “Add a project” to join it." });
+  if (own?.projectNameKey !== projectNameKey) {
+    // the same name written with other spaces or dashes counts too
+    const twin = (await projectNames(user.id)).find((p) => p.key !== own?.projectNameKey && looseKey(p.name) === looseKey(rest.projectName));
+    if (twin?.mine && twin.key !== projectNameKey) return v.fail(values, { projectName: `You already added this project as “${twin.name}”` });
+    if ((twin && twin.key !== projectNameKey) || (await taken()))
+      return v.fail(values, { projectName: "This project already exists. Use “Add in a project” to join it." });
+  }
 
   // their own department, fixed at signup; only the PM changes it
   const department = (await departmentOf(user.id)) ?? "OTHER";

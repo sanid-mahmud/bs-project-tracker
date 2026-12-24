@@ -44,7 +44,7 @@ export default async function ProjectsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>Projects</h2>
         <div className="flex flex-wrap gap-2">
-          <Link href="/projects/new?join=1" className="btn-light">Add a project</Link>
+          <Link href="/projects/new?join=1" className="btn-light">Add in a project</Link>
           <Link href="/projects/new" className="btn">+ Create new project</Link>
         </div>
       </div>

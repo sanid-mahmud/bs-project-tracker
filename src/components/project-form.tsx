@@ -1,5 +1,7 @@
 import { saveProject } from "@/app/actions/projects";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/guard";
+import { projectNames } from "@/lib/names";
 import { nameKey, ROLE_LABELS } from "@/lib/shared";
 import { ActionForm } from "./forms";
 
@@ -12,6 +14,7 @@ export async function ProjectForm({ initial, id, mode }: { initial?: Record<stri
     select: { projectName: true },
     orderBy: { projectNameKey: "asc" },
   });
+  const taken = mode ? { names: await projectNames((await requireUser()).id) } : undefined;
   const added = id && initial?.projectName
     ? await db.projectLink.findMany({ where: { projectNameKey: nameKey(initial.projectName) }, orderBy: { createdAt: "asc" }, select: { url: true } })
     : [];
@@ -22,7 +25,7 @@ export async function ProjectForm({ initial, id, mode }: { initial?: Record<stri
       initial={initial}
       hidden={id ? { id } : mode ? { mode } : {}}
       fields={[
-        { name: "projectName", label: "Project name", suggestions: mode ? undefined : names.map((n) => n.projectName), autoComplete: "off" },
+        { name: "projectName", label: "Project name", suggestions: mode ? undefined : names.map((n) => n.projectName), taken, autoComplete: "off" },
         { name: "description", label: "Project description (optional)", type: "textarea" },
         { name: "projectRole", label: "My role in the project", options: Object.entries(ROLE_LABELS) },
         { name: "startDate", label: "Start date", type: "date" },

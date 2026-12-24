@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePm } from "@/lib/guard";
-import { nameKey, today } from "@/lib/shared";
+import { projectNames } from "@/lib/names";
+import { looseKey, nameKey, today } from "@/lib/shared";
 import * as v from "@/lib/validation";
 
 export async function createProject(_: v.FormState, form: FormData): Promise<v.FormState> {
@@ -19,6 +20,7 @@ export async function createProject(_: v.FormState, form: FormData): Promise<v.F
   if (lastDate < today()) return v.fail(values, { lastDate: "Choose today or a later date" });
   const key = nameKey(projectName);
   const taken =
+    (await projectNames()).some((p) => looseKey(p.name) === looseKey(projectName)) ||
     (await db.projectEntry.findFirst({ where: { projectNameKey: key } })) || (await db.project.findUnique({ where: { nameKey: key } }));
   if (taken) return v.fail(values, { projectName: "A project already has this name" });
 
