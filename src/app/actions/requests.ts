@@ -19,7 +19,8 @@ export async function decideRequest(form: FormData) {
 
 export async function markSeen() {
   const user = await requireLogin();
-  if (user.role === "PM") await db.joinRequest.updateMany({ where: { status: { in: ["JOINED", "CREATED"] }, seenByPm: false }, data: { seenByPm: true } });
-  else await db.joinRequest.updateMany({ where: { userId: user.id, status: { in: ["ACCEPTED", "REJECTED"] }, seenByUser: false }, data: { seenByUser: true } });
+  // plain SQL, so that reading a notification does not change the time it shows
+  if (user.role === "PM") await db.$executeRaw`UPDATE "JoinRequest" SET "seenByPm" = true WHERE status IN ('JOINED', 'CREATED') AND NOT "seenByPm"`;
+  else await db.$executeRaw`UPDATE "JoinRequest" SET "seenByUser" = true WHERE "userId" = ${user.id} AND status IN ('ACCEPTED', 'REJECTED') AND NOT "seenByUser"`;
   revalidatePath("/", "layout");
 }

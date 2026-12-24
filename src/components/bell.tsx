@@ -4,7 +4,30 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { decideRequest, markSeen } from "@/app/actions/requests";
+import { Avatar } from "@/components/avatar";
 import type { Notice } from "@/lib/notifications";
+
+// a small mark on the picture says what kind of news it is
+const TONES: Record<Notice["tone"], [string, string]> = {
+  new: ["bg-blue-600", "M12 5v14M5 12h14"],
+  join: ["bg-emerald-600", "M5 13l4 4L19 7"],
+  yes: ["bg-emerald-600", "M5 13l4 4L19 7"],
+  ask: ["bg-amber-500", "M12 6v7M12 17.5v.5"],
+  no: ["bg-rose-600", "M7 7l10 10M17 7L7 17"],
+};
+
+/** "5 min ago", "Yesterday", "12 Dec" */
+function ago(iso: string) {
+  const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(new Date(iso));
+}
 
 export function Bell({ items }: { items: Notice[] }) {
   const [open, setOpen] = useState(false);
@@ -57,21 +80,36 @@ export function Bell({ items }: { items: Notice[] }) {
         {count > 0 && <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">{count}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 z-20 mt-2 max-h-96 w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
-          <p className="border-b border-slate-100 px-4 py-3 text-sm font-bold">Notifications</p>
-          {!items.length && <p className="px-4 py-4 text-sm text-slate-500">Nothing new.</p>}
-          <ul>
+        <div className="absolute right-0 z-20 mt-2 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <p className="text-sm font-bold text-slate-900">Notifications</p>
+            {count > 0 && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800">{count} new</span>}
+          </div>
+          {!items.length && <p className="px-4 py-8 text-center text-sm text-slate-500">No notifications yet.</p>}
+          <ul className="max-h-[26rem] divide-y divide-slate-100 overflow-y-auto">
             {items.map((n) => (
-              <li key={n.id} className={`space-y-2 border-b border-slate-100 px-4 py-3 text-sm last:border-b-0 ${n.isNew ? "bg-blue-50" : ""}`}>
-                <p>{n.text}</p>
-                {n.join && <Link href={n.join} onClick={toggle} className="btn inline-block">Join</Link>}
-                {n.decide && (
-                  <form action={decideRequest} className="flex gap-2">
-                    <input type="hidden" name="id" value={n.decide} />
-                    <button name="answer" value="accept" className="btn">Accept</button>
-                    <button name="answer" value="reject" className="btn-light">Reject</button>
-                  </form>
-                )}
+              <li key={n.id} className={`flex gap-3 px-4 py-3 ${n.isNew ? "bg-blue-50/60" : "hover:bg-slate-50"}`}>
+                <span className="relative h-9 w-9 shrink-0">
+                  {n.userId && <Avatar userId={n.userId} />}
+                  <span aria-hidden className={`absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full text-white ring-2 ring-white ${TONES[n.tone][0]}`}>
+                    <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 fill-none stroke-current" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d={TONES[n.tone][1]} /></svg>
+                  </span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] leading-snug break-words text-slate-600">
+                    <span className="font-semibold text-slate-900">{n.who}</span> {n.action} <span className="font-semibold text-slate-900">{n.project}</span>
+                  </p>
+                  {n.at && <p className="mt-0.5 text-xs text-slate-400">{ago(n.at)}</p>}
+                  {n.join && <Link href={n.join} onClick={toggle} className="btn mt-2 rounded-lg px-3 py-1.5 text-xs">Join</Link>}
+                  {n.decide && (
+                    <form action={decideRequest} className="mt-2 flex gap-2">
+                      <input type="hidden" name="id" value={n.decide} />
+                      <button name="answer" value="accept" className="btn rounded-lg px-3 py-1.5 text-xs">Accept</button>
+                      <button name="answer" value="reject" className="btn-light rounded-lg px-3 py-1.5 text-xs">Reject</button>
+                    </form>
+                  )}
+                </div>
+                {n.isNew && <span aria-label="New" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600" />}
               </li>
             ))}
           </ul>
