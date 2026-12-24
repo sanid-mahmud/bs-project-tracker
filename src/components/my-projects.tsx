@@ -38,13 +38,11 @@ export async function MyProjects({ userId, history }: { userId: string; history:
               <td className="whitespace-nowrap">{formatDateTime(e.updatedAt)}</td>
               <td>
                 <div className="flex justify-center gap-2">
+                  <Link href={`/projects/${e.id}/edit`} className="btn-light">Edit</Link>
                   {e.projectArchivedAt ? (
-                    <span className="text-slate-500">Project finished</span>
+                    <span className="self-center text-slate-500">Project finished</span>
                   ) : history ? null : (
-                    <>
-                      <Link href={`/projects/${e.id}/edit`} className="btn-light">Edit</Link>
-                      <ConfirmButton action={completeProject} id={e.id} label="Completed" question="Only the PM can undo this. Sure?" />
-                    </>
+                    <ConfirmButton action={completeProject} id={e.id} label="Completed" question="Only the PM can undo this. Sure?" />
                   )}
                   {!e.projectArchivedAt && <ConfirmButton action={deleteProject} id={e.id} label="Delete" question="Delete?" />}
                 </div>

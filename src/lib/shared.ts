@@ -23,8 +23,13 @@ export const looseKey = (name: string) => nameKey(name).replace(/[\s._-]+/g, "")
 
 export type KnownName = { key: string; name: string; finished?: boolean; mine?: boolean };
 
-/** Today's date (YYYY-MM-DD) in Bangladesh. */
-export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+/** A moment's date (YYYY-MM-DD) in Bangladesh. */
+export const dayOf = (moment: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(moment);
+
+export const today = () => dayOf(new Date());
+
+/** True when a finished entry ended because its date passed, not because someone closed it early. */
+export const endedByDate = (e: { completedAt: Date | null; lastDate: Date }) => !!e.completedAt && dayOf(e.completedAt) > e.lastDate.toISOString().slice(0, 10);
 
 /** Date-only columns are stored as midnight UTC. */
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);

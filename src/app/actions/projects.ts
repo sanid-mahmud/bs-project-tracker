@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/guard";
 import { departmentOf } from "@/lib/department";
 import { addMember, projectToJoin } from "@/lib/join";
 import { projectNames } from "@/lib/names";
-import { looseKey, nameKey, ROLE_LABELS } from "@/lib/shared";
+import { endedByDate, looseKey, nameKey, ROLE_LABELS, today } from "@/lib/shared";
 import * as v from "@/lib/validation";
 
 // Every query below is limited to the logged-in user's own rows.
@@ -27,7 +27,11 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
   const id = values.id || undefined;
   const { startDate, lastDate, note, description, roleText: typedRole, ...rest } = parsed.data;
   const projectNameKey = nameKey(rest.projectName);
-  if (await db.projectEntry.findFirst({ where: { projectNameKey, projectArchivedAt: { not: null } } }))
+  const own = id ? await db.projectEntry.findFirst({ where: { id, userId: user.id } }) : null;
+  if (id && !own) return v.fail(values, { projectName: "This project cannot be edited" });
+  const finished = !!own?.completedAt;
+  if (finished && own.projectNameKey !== projectNameKey) return v.fail(values, { projectName: "The name of a finished project cannot be changed" });
+  if (!finished && (await db.projectEntry.findFirst({ where: { projectNameKey, projectArchivedAt: { not: null } } })))
     return v.fail(values, { projectName: "This project is finished. Use “Add in a project” to add it to your history." });
   const taken = async () =>
     (await db.projectEntry.findFirst({ where: { projectNameKey, userId: { not: user.id }, user: { archivedAt: null } } })) ||
@@ -42,7 +46,6 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
   };
   if (duplicate) return v.fail(values, duplicateError);
   // someone else's project can only be joined through "Add in a project", which asks the PM
-  const own = id ? await db.projectEntry.findFirst({ where: { id, userId: user.id }, select: { projectNameKey: true } }) : null;
   if (own?.projectNameKey !== projectNameKey) {
     // the same name written with other spaces or dashes counts too
     const twin = (await projectNames(user.id)).find((p) => p.key !== own?.projectNameKey && looseKey(p.name) === looseKey(rest.projectName));
@@ -56,8 +59,14 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
   const data = { ...rest, department, roleText: rest.projectRole === "OTHER" ? typedRole || null : null, projectNameKey, note: note || null, description: description || null, startDate: new Date(startDate), lastDate: new Date(lastDate) };
   try {
     if (id) {
-      const { count } = await db.projectEntry.updateMany({ where: { id, userId: user.id, completedAt: null }, data });
-      if (!count) return v.fail(values, { projectName: "This project cannot be edited" });
+      // a wrong date can be corrected: what ended because the date passed runs again once it is today or later
+      const revive = !!own && endedByDate(own) && lastDate >= today();
+      await db.projectEntry.update({ where: { id }, data: revive ? { ...data, completedAt: null, projectArchivedAt: null } : data });
+      if (revive && own.projectArchivedAt) {
+        // teammates who ended on that same date come back with it
+        await db.projectEntry.updateMany({ where: { projectNameKey, projectArchivedAt: own.projectArchivedAt, lastDate: own.lastDate }, data: { completedAt: null, lastDate: data.lastDate } });
+        await db.projectEntry.updateMany({ where: { projectNameKey }, data: { projectArchivedAt: null } });
+      }
     } else {
       await db.projectEntry.create({ data: { ...data, userId: user.id } });
       // tell the PM; nothing to accept
@@ -74,7 +83,7 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
   // extra links belong to the project, so the whole team sees them on its page
   if (links.length) await db.projectLink.createMany({ data: links.map((url) => ({ projectNameKey, url })), skipDuplicates: true });
   revalidatePath("/", "layout");
-  redirect(id ? "/my-projects" : "/projects");
+  redirect(id ? (finished && !(endedByDate(own!) && lastDate >= today()) ? "/history" : "/my-projects") : "/projects");
 }
 
 // "Back-end", "backend" and "BACKEND" all mean the same role
