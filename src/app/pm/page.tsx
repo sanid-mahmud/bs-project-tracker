@@ -36,7 +36,7 @@ export default async function PmDashboard({ searchParams }: { searchParams: Prom
           <Link href="/pm/projects/new" className="btn">+ Create project</Link>
         </div>
       </div>
-      <ProjectCards only={found} showMembers={searching} />
+      <ProjectCards only={found} showMembers={searching} compact />
     </div>
   );
 }

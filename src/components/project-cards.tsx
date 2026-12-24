@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
+import { ProjectRows } from "@/components/project-rows";
 import { getProjects, type ProjectInfo } from "@/lib/projects";
 import { today } from "@/lib/shared";
 
@@ -26,10 +27,21 @@ export function ProjectHeading({ project: p }: { project: ProjectInfo }) {
   );
 }
 
-/** One card per active project; a click opens the project's page. */
-export async function ProjectCards({ userId, only, showMembers }: { userId?: string; only?: string[]; showMembers?: boolean }) {
+/** One card per active project, or (for the PM) one row each when there are many; a click opens the project's page. */
+export async function ProjectCards({ userId, only, showMembers, compact }: { userId?: string; only?: string[]; showMembers?: boolean; compact?: boolean }) {
   const projects = await getProjects({ userId, only });
   if (!projects.length) return <p className="card text-sm text-slate-500">No projects yet.</p>;
+
+  if (compact && projects.length > 6) {
+    const rows = [...projects]
+      .sort((a, b) => a.end.localeCompare(b.end))
+      .map((p) => {
+        const { label, urgent } = timeline(p.start, p.end);
+        const members = showMembers ? p.members.map((m) => m.name).join(", ") : undefined;
+        return { key: p.key, name: p.name, initials: p.initials, color: p.color, end: p.end, label, urgent, team: p.members.length, members };
+      });
+    return <ProjectRows rows={rows} />;
+  }
 
   return (
     <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
