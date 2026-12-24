@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guard";
 import { departmentOf } from "@/lib/department";
-import { addMember, runningProject } from "@/lib/join";
+import { addMember, projectToJoin } from "@/lib/join";
 import { projectNames } from "@/lib/names";
 import { looseKey, nameKey, ROLE_LABELS } from "@/lib/shared";
 import * as v from "@/lib/validation";
@@ -28,7 +28,7 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
   const { startDate, lastDate, note, description, roleText: typedRole, ...rest } = parsed.data;
   const projectNameKey = nameKey(rest.projectName);
   if (await db.projectEntry.findFirst({ where: { projectNameKey, projectArchivedAt: { not: null } } }))
-    return v.fail(values, { projectName: "This project is finished. Ask the PM to reopen it." });
+    return v.fail(values, { projectName: "This project is finished. Use “Add in a project” to add it to your history." });
   const taken = async () =>
     (await db.projectEntry.findFirst({ where: { projectNameKey, userId: { not: user.id }, user: { archivedAt: null } } })) ||
     (await db.project.findUnique({ where: { nameKey: projectNameKey } }));
@@ -87,9 +87,9 @@ export async function joinProject(_: v.FormState, form: FormData): Promise<v.For
   const typed = (values.role ?? "").trim();
   const role = Object.entries(ROLE_LABELS).find(([, label]) => plain(label) === plain(typed))?.[0] as keyof typeof ROLE_LABELS | undefined;
 
-  const source = await runningProject(projectNameKey);
+  const source = await projectToJoin(projectNameKey);
   const errors: Record<string, string> = {};
-  if (!source) errors.projectName = "No running project has this name. Pick one of the suggestions.";
+  if (!source) errors.projectName = "No project has this name. Pick one of the suggestions.";
   if (!typed) errors.role = "Write which part you will work on";
   else if (typed.length > 40) errors.role = "Keep it under 40 characters";
   const work = (values.work ?? "").trim();
@@ -120,7 +120,7 @@ export async function joinProject(_: v.FormState, form: FormData): Promise<v.For
     return v.fail(values, { projectName: "You already added this project" });
   }
   revalidatePath("/", "layout");
-  redirect("/projects");
+  redirect(invited && source.over ? "/history" : "/projects");
 }
 
 const ownEntry = async (form: FormData) => ({ id: String(form.get("id")), userId: (await requireUser()).id });

@@ -1,23 +1,16 @@
 import { joinProject } from "@/app/actions/projects";
 import { db } from "@/lib/db";
-import { today } from "@/lib/shared";
+import { projectNames } from "@/lib/names";
 import { ActionForm } from "./forms";
 
-/** Joining a running project: its name (suggested while typing) and the part the User works on. */
+/** Joining a project, running or finished: its name (suggested while typing) and the part the User worked on. */
 export async function JoinForm({ userId, name }: { userId: string; name?: string }) {
-  const [entries, mine, planned] = await Promise.all([
-    db.projectEntry.findMany({
-      where: { user: { archivedAt: null }, completedAt: null, projectArchivedAt: null },
-      distinct: ["projectNameKey"],
-      select: { projectName: true, projectNameKey: true },
-      orderBy: { projectNameKey: "asc" },
-    }),
+  const [known, mine] = await Promise.all([
+    projectNames(userId),
     db.projectEntry.findMany({ where: { userId }, select: { projectNameKey: true } }),
-    db.project.findMany({ where: { lastDate: { gte: new Date(today()) } }, select: { nameKey: true, name: true } }),
   ]);
   const joined = new Set(mine.map((e) => e.projectNameKey));
-  const running = new Map([...planned.map((p) => [p.nameKey, p.name] as const), ...entries.map((e) => [e.projectNameKey, e.projectName] as const)]);
-  const names = [...running].filter(([key]) => !joined.has(key)).map(([, n]) => n);
+  const names = known.filter((p) => !joined.has(p.key)).map((p) => p.name);
 
   return (
     <ActionForm

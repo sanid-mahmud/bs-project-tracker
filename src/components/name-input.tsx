@@ -26,10 +26,8 @@ export function NameInput({ names, pm, defaultValue, ...input }: Props) {
       ? [`/project?name=${encodeURIComponent(n.key)}`, "Open"]
       : n.mine
         ? ["/projects", "In your projects"]
-        : n.finished
-          ? [null, "Finished"]
-          : [`/projects/new?join=1&name=${encodeURIComponent(n.name)}`, "Join it"];
-    return href ? <Link href={href} className="shrink-0 font-semibold text-blue-700 underline">{text}</Link> : <span className="shrink-0 text-slate-500">{text}</span>;
+        : [`/projects/new?join=1&name=${encodeURIComponent(n.name)}`, n.finished ? "Finished · Add in" : "Join it"];
+    return <Link href={href} className="shrink-0 font-semibold text-blue-700 underline">{text}</Link>;
   };
 
   return (
@@ -40,7 +38,7 @@ export function NameInput({ names, pm, defaultValue, ...input }: Props) {
           <div className="mt-1 flex items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
             <span className="min-w-0">
               <b className="break-words">“{same.name}”</b> already exists.{" "}
-              {same.mine ? "You already added it." : same.finished ? (pm ? "It is finished." : "It is finished. Ask the PM to reopen it.") : "Use a different name."}
+              {same.mine ? "You already added it." : same.finished ? "It is finished." : "Use a different name."}
             </span>
             {link(same)}
           </div>

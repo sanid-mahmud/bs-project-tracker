@@ -11,7 +11,7 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
     <div className="card mx-auto max-w-lg space-y-4">
       <h1>{join ? "Add in a project" : "Create new project"}</h1>
       <p className="text-sm text-slate-600">
-        {join ? "Join a running project. If you were not invited, the PM has to accept first. " : "Start a project that is not in the list yet. "}
+        {join ? "Join a project, running or finished. If you were not invited, the PM has to accept first. " : "Start a project that is not in the list yet. "}
         <Link href={join ? "/projects/new" : "/projects/new?join=1"} className="text-blue-700 underline">{join ? "Create new project" : "Add an existing one"}</Link>
       </p>
       {join ? <JoinForm userId={user.id} name={name} /> : <ProjectForm mode="create" />}
