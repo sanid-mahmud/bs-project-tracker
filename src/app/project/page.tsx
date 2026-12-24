@@ -2,9 +2,8 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
-import { deleteEmptyProject } from "@/app/actions/invites";
 import { addLink, removeLink } from "@/app/actions/links";
-import { editProject, finishProject, reopenProject } from "@/app/actions/pm";
+import { deleteWholeProject, editProject, finishProject, reopenProject } from "@/app/actions/pm";
 import { ActionForm, ConfirmButton } from "@/components/forms";
 import { InviteBox } from "@/components/invite-box";
 import { ProjectHeading } from "@/components/project-cards";
@@ -76,7 +75,6 @@ export default async function ProjectPage({ searchParams }: { searchParams: Prom
           <div className="flex flex-wrap items-center gap-2">
             <Link href={edit ? href : `${href}&edit=1`} className="btn-light">{edit ? "Cancel" : "Edit"}</Link>
             {pm && !p.archivedAt && p.members.length > 0 && <ConfirmButton action={finishProject} id={p.key} label="Finish project" question="Finish it for everyone?" />}
-            {pm && !p.archivedAt && !p.members.length && <ConfirmButton action={deleteEmptyProject} id={p.key} label="Delete project" question="Delete it?" />}
           </div>
         )}
       </div>
@@ -158,6 +156,15 @@ export default async function ProjectPage({ searchParams }: { searchParams: Prom
         </section>
       )}
       {pm && !p.archivedAt && <InviteBox projectKey={p.key} name={p.name} />}
+      {edit && (
+        <section className="card flex flex-wrap items-center justify-between gap-3 border-red-200">
+          <div>
+            <h2>Delete project</h2>
+            <p className="text-sm text-slate-600">For a project made by mistake. It is removed for everyone.</p>
+          </div>
+          <ConfirmButton action={deleteWholeProject} id={p.key} label="Delete project" question="Delete it for everyone? This cannot be undone." />
+        </section>
+      )}
     </div>
   );
 }

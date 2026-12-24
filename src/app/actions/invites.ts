@@ -68,15 +68,3 @@ export async function removeInvite(form: FormData) {
   await db.project.update({ where: { nameKey: key }, data: { invitedEmails: project.invitedEmails.filter((e) => e !== email) } });
   revalidatePath("/", "layout");
 }
-
-/** Removes a project nobody has joined. */
-export async function deleteEmptyProject(form: FormData) {
-  await requirePm();
-  const key = String(form.get("id"));
-  if (await db.projectEntry.findFirst({ where: { projectNameKey: key } })) return;
-  await db.projectLink.deleteMany({ where: { projectNameKey: key } });
-  await db.joinRequest.deleteMany({ where: { projectNameKey: key } });
-  await db.project.deleteMany({ where: { nameKey: key } });
-  revalidatePath("/", "layout");
-  redirect("/pm");
-}

@@ -79,8 +79,6 @@ export async function editProject(_: v.FormState, form: FormData): Promise<v.For
   const dates = await changedDates(oldKey, values.startDate, values.lastDate);
   if ("error" in dates) return v.fail(values, { lastDate: dates.error! });
   const { start, last } = dates;
-  // a passed last date finishes the project for everyone, which only the PM may do
-  if (user.role !== "PM" && last && values.lastDate < today()) return v.fail(values, { lastDate: "Choose today or a later date" });
   const open = { projectNameKey: oldKey, completedAt: null, projectArchivedAt: null };
   if (start) await db.projectEntry.updateMany({ where: open, data: { startDate: start } });
   if (last) {
@@ -97,6 +95,21 @@ export async function editProject(_: v.FormState, form: FormData): Promise<v.For
   await db.project.updateMany({ where: { nameKey: oldKey }, data: { nameKey: key, name: projectName, description: description || null } });
   revalidatePath("/", "layout");
   redirect(`/project?name=${encodeURIComponent(key)}`);
+}
+
+/** For a project made by mistake: removes it for everyone. The PM or a member may. */
+export async function deleteWholeProject(form: FormData) {
+  const user = await requireLogin();
+  const key = String(form.get("id"));
+  if (user.role !== "PM" && !(await db.projectEntry.findFirst({ where: { projectNameKey: key, userId: user.id, completedAt: null }, select: { id: true } }))) return;
+  await db.$transaction([
+    db.projectEntry.deleteMany({ where: { projectNameKey: key } }),
+    db.projectLink.deleteMany({ where: { projectNameKey: key } }),
+    db.joinRequest.deleteMany({ where: { projectNameKey: key } }),
+    db.project.deleteMany({ where: { nameKey: key } }),
+  ]);
+  revalidatePath("/", "layout");
+  redirect(user.role === "PM" ? "/pm" : "/projects");
 }
 
 export async function finishProject(form: FormData) {
