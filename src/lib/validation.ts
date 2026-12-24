@@ -21,6 +21,10 @@ export const signUpSchema = z
   .object({ fullName, bsId, email, department, password, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match" });
 
+export const passwordResetSchema = z
+  .object({ email, password, confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match" });
+
 export const passwordChangeSchema = z
   .object({ currentPassword: z.string().min(1, "Enter your current password"), password, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match" });

@@ -1,5 +1,6 @@
 "use server";
 
+import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -25,6 +26,19 @@ export async function archiveUser(form: FormData) {
 
 export async function restoreUser(form: FormData) {
   await setArchived(form, null);
+}
+
+/** For a User who forgot theirs: the PM sets a new one and tells them. */
+export async function resetPassword(_: v.FormState, form: FormData): Promise<v.FormState> {
+  await requirePm();
+  const values = v.formValues(form);
+  const parsed = v.passwordResetSchema.safeParse(values);
+  // passwords are never sent back to the page
+  if (!parsed.success) return v.fail({ email: values.email ?? "" }, v.fieldErrors(parsed.error));
+  const person = await db.user.findFirst({ where: { email: parsed.data.email, role: "USER", archivedAt: null }, select: { id: true, fullName: true } });
+  if (!person) return v.fail({ email: values.email }, { email: "No user has this email. Pick one of the suggestions." });
+  await db.user.update({ where: { id: person.id }, data: { passwordHash: await bcrypt.hash(parsed.data.password, 12) } });
+  return { message: `New password saved for ${person.fullName}. Tell them, and ask them to change it in Settings.` };
 }
 
 // A project is every entry that shares its name key, so these act on all of them.
