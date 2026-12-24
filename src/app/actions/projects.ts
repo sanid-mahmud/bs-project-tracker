@@ -86,24 +86,22 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
   redirect(id ? (finished && !(endedByDate(own!) && lastDate >= today()) ? "/history" : "/my-projects") : "/projects");
 }
 
-// "Back-end", "backend" and "BACKEND" all mean the same role
-const plain = (text: string) => text.toLowerCase().replace(/[^a-z]/g, "");
-
 export async function joinProject(_: v.FormState, form: FormData): Promise<v.FormState> {
   const user = await requireUser();
   const values = v.formValues(form);
   const projectNameKey = nameKey(values.projectName ?? "");
-  const typed = (values.role ?? "").trim();
-  const role = Object.entries(ROLE_LABELS).find(([, label]) => plain(label) === plain(typed))?.[0] as keyof typeof ROLE_LABELS | undefined;
+  const role = Object.hasOwn(ROLE_LABELS, values.projectRole ?? "") ? (values.projectRole as keyof typeof ROLE_LABELS) : undefined;
+  // only sent when "Other" is chosen; left empty, it stays plain "Other"
+  const typed = role === "OTHER" ? (values.roleText ?? "").trim() : "";
 
   const source = await projectToJoin(projectNameKey);
   const errors: Record<string, string> = {};
   if (!source) errors.projectName = "No project has this name. Pick one of the suggestions.";
-  if (!typed) errors.role = "Write which part you will work on";
-  else if (typed.length > 40) errors.role = "Keep it under 40 characters";
+  if (!role) errors.projectRole = "Choose your role";
+  else if (typed.length > 60) errors.projectRole = "Keep the role under 60 characters";
   const work = (values.work ?? "").trim();
   if (work.length > 500) errors.work = "Keep it under 500 characters";
-  if (!source || Object.keys(errors).length) return v.fail(values, errors);
+  if (!source || !role || Object.keys(errors).length) return v.fail(values, errors);
   if (await db.projectEntry.findFirst({ where: { userId: user.id, projectNameKey } }))
     return v.fail(values, { projectName: "You already added this project" });
 
@@ -111,8 +109,8 @@ export async function joinProject(_: v.FormState, form: FormData): Promise<v.For
   const invited = source.invited.includes(user.email);
   const request = {
     projectName: source.name,
-    projectRole: role ?? ("OTHER" as const),
-    roleText: role ? null : typed,
+    projectRole: role,
+    roleText: typed || null,
     work: work || null,
     status: invited ? ("JOINED" as const) : ("PENDING" as const),
     seenByPm: false,
