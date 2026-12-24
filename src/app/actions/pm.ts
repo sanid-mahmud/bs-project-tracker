@@ -28,6 +28,23 @@ export async function restoreUser(form: FormData) {
 
 // A project is every entry that shares its name key, so these act on all of them.
 
+/** The dates that differ from what the project shows now, so saving a new name leaves everyone's dates alone. */
+async function changedDates(projectNameKey: string, startDate?: string, lastDate?: string) {
+  if (!startDate || !lastDate) return {};
+  const valid = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+  if (!valid(startDate) || !valid(lastDate)) return { error: "Choose both dates" };
+  if (startDate > lastDate) return { error: "The last date cannot be before the start date" };
+  const team = await db.projectEntry.findMany({ where: { projectNameKey, completedAt: null, user: { archivedAt: null } }, select: { startDate: true, lastDate: true } });
+  const plan = team.length ? null : await db.project.findUnique({ where: { nameKey: projectNameKey } });
+  const day = (time: number) => new Date(time).toISOString().slice(0, 10);
+  const shownStart = team.length ? day(Math.min(...team.map((e) => e.startDate.getTime()))) : plan && day(plan.startDate.getTime());
+  const shownLast = team.length ? day(Math.max(...team.map((e) => e.lastDate.getTime()))) : plan && day(plan.lastDate.getTime());
+  return {
+    start: startDate !== shownStart ? new Date(startDate) : undefined,
+    last: lastDate !== shownLast ? new Date(lastDate) : undefined,
+  };
+}
+
 /** The PM may edit any project; a User only one they are on now. */
 export async function editProject(_: v.FormState, form: FormData): Promise<v.FormState> {
   const user = await requireLogin();
@@ -42,6 +59,17 @@ export async function editProject(_: v.FormState, form: FormData): Promise<v.For
 
   if (key !== oldKey && ((await db.projectEntry.findFirst({ where: { projectNameKey: key } })) || (await db.project.findUnique({ where: { nameKey: key } }))))
     return v.fail(values, { projectName: "Another project already has this name" });
+  // dates are the PM's to set for the whole team; members change their own from My Projects
+  const dates = user.role === "PM" ? await changedDates(oldKey, values.startDate, values.lastDate) : {};
+  if ("error" in dates) return v.fail(values, { lastDate: dates.error! });
+  const { start, last } = dates;
+  const open = { projectNameKey: oldKey, completedAt: null, projectArchivedAt: null };
+  if (start) await db.projectEntry.updateMany({ where: open, data: { startDate: start } });
+  if (last) {
+    await db.projectEntry.updateMany({ where: { ...open, startDate: { gt: last } }, data: { startDate: last } });
+    await db.projectEntry.updateMany({ where: open, data: { lastDate: last } });
+  }
+  if (start || last) await db.project.updateMany({ where: { nameKey: oldKey }, data: { startDate: start, lastDate: last } });
   await db.projectEntry.updateMany({
     where: { projectNameKey: oldKey },
     data: { projectName, projectNameKey: key, description: description || null },
@@ -86,7 +114,12 @@ export async function reopenProject(_: v.FormState, form: FormData): Promise<v.F
 /** Brings back one person's completed entry while the project is still running. PM only. */
 export async function reactivateEntry(form: FormData) {
   await requirePm();
-  await db.projectEntry.updateMany({ where: { id: String(form.get("id")), projectArchivedAt: null }, data: { completedAt: null } });
+  const entry = await db.projectEntry.findFirst({ where: { id: String(form.get("id")), projectArchivedAt: null } });
+  if (!entry) return;
+  // a passed last date would finish it again at once, so it takes the running project's last date
+  const latest = await db.projectEntry.findFirst({ where: { projectNameKey: entry.projectNameKey, completedAt: null }, orderBy: { lastDate: "desc" } });
+  const lastDate = latest && latest.lastDate > entry.lastDate ? latest.lastDate : entry.lastDate;
+  await db.projectEntry.update({ where: { id: entry.id }, data: { completedAt: null, lastDate } });
   revalidatePath("/", "layout");
 }
 
