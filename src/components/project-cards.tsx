@@ -50,13 +50,13 @@ export async function ProjectCards({ userId, only, showMembers }: { userId?: str
             </ul>
           )}
           <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-            <div className="flex -space-x-2">
-              {p.members.slice(0, 4).map((m) => (
+            <div className="flex shrink-0 -space-x-2">
+              {p.members.slice(0, 2).map((m) => (
                 <Avatar key={m.id} userId={m.userId} title={m.name} className="h-8 w-8 border-2 border-white" />
               ))}
-              {p.members.length > 4 && <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-blue-100 text-xs font-bold text-blue-800">+{p.members.length - 4}</span>}
+              {p.members.length > 2 && <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-blue-100 text-xs font-bold text-blue-800">+{p.members.length - 2}</span>}
             </div>
-            <p className="text-sm font-semibold text-blue-700">Team ({p.members.length}) · View details →</p>
+            <p className="whitespace-nowrap text-sm font-semibold text-blue-700">Team ({p.members.length}) · View details →</p>
           </div>
         </Link>
         );
