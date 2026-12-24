@@ -12,6 +12,8 @@ export type Field = {
   label: string;
   type?: string;
   options?: [string, string][];
+  /** Shows a text box with this name when "Other" is chosen. */
+  other?: string;
   suggestions?: Suggestion[];
   multiple?: boolean;
   existing?: string[];
@@ -43,10 +45,7 @@ export function ActionForm({ action, fields, submit, initial = {}, hidden = {} }
             {f.type === "links" ? (
               <LinkInputs existing={f.existing} values={values} />
             ) : f.options ? (
-              <select key={common.defaultValue} {...common}>
-                <option value="">Choose…</option>
-                {f.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              <Select key={common.defaultValue} {...common} options={f.options} other={f.other} otherValue={f.other ? values[f.other] : undefined} />
             ) : f.type === "textarea" ? (
               <textarea {...common} rows={3} />
             ) : f.taken ? (
@@ -63,6 +62,24 @@ export function ActionForm({ action, fields, submit, initial = {}, hidden = {} }
       {state.message && <p className="text-sm text-green-700">{state.message}</p>}
       <button className="btn w-full sm:w-auto" disabled={pending}>{pending ? "Please wait…" : submit}</button>
     </form>
+  );
+}
+
+function Select({ options, other, otherValue, ...select }: {
+  id: string; name: string; defaultValue: string; "aria-invalid": boolean;
+  options: [string, string][]; other?: string; otherValue?: string;
+}) {
+  const [chosen, setChosen] = useState(select.defaultValue);
+  return (
+    <>
+      <select {...select} onChange={(e) => setChosen(e.target.value)}>
+        <option value="">Choose…</option>
+        {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+      {other && chosen === "OTHER" && (
+        <input name={other} type="text" className="mt-2" defaultValue={otherValue ?? ""} maxLength={60} autoComplete="off" aria-label="Write your role" placeholder="Write your role, e.g. FDE, DevOps" />
+      )}
+    </>
   );
 }
 

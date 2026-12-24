@@ -31,6 +31,8 @@ export const projectSchema = z
   .object({
     projectName: z.string().trim().min(1, "Enter the project name").max(120, "Name is too long"),
     projectRole: z.enum(Object.keys(ROLE_LABELS) as [ProjectRoleKey, ...ProjectRoleKey[]], "Choose your role"),
+    // only sent when "Other" is chosen
+    roleText: z.string().trim().max(60, "Keep the role under 60 characters").default(""),
     startDate: date("Choose the start date"),
     lastDate: date("Choose the last date"),
     gitLink: z

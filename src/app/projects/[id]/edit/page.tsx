@@ -15,7 +15,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
       <ProjectForm
         id={e.id}
         initial={{
-          projectName: e.projectName, projectRole: e.projectRole, startDate: isoDate(e.startDate),
+          projectName: e.projectName, projectRole: e.projectRole, roleText: e.roleText ?? "", startDate: isoDate(e.startDate),
           lastDate: isoDate(e.lastDate), gitLink: e.gitLink, note: e.note ?? "", description: e.description ?? "",
         }}
       />

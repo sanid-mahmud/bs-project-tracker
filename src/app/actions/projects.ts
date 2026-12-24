@@ -25,7 +25,7 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
   }
 
   const id = values.id || undefined;
-  const { startDate, lastDate, note, description, ...rest } = parsed.data;
+  const { startDate, lastDate, note, description, roleText: typedRole, ...rest } = parsed.data;
   const projectNameKey = nameKey(rest.projectName);
   if (await db.projectEntry.findFirst({ where: { projectNameKey, projectArchivedAt: { not: null } } }))
     return v.fail(values, { projectName: "This project is finished. Ask the PM to reopen it." });
@@ -53,7 +53,7 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
 
   // their own department, fixed at signup; only the PM changes it
   const department = (await departmentOf(user.id)) ?? "OTHER";
-  const data = { ...rest, department, ...(rest.projectRole === "OTHER" ? {} : { roleText: null }), projectNameKey, note: note || null, description: description || null, startDate: new Date(startDate), lastDate: new Date(lastDate) };
+  const data = { ...rest, department, roleText: rest.projectRole === "OTHER" ? typedRole || null : null, projectNameKey, note: note || null, description: description || null, startDate: new Date(startDate), lastDate: new Date(lastDate) };
   try {
     if (id) {
       const { count } = await db.projectEntry.updateMany({ where: { id, userId: user.id, completedAt: null }, data });
@@ -61,7 +61,7 @@ export async function saveProject(_: v.FormState, form: FormData): Promise<v.For
     } else {
       await db.projectEntry.create({ data: { ...data, userId: user.id } });
       // tell the PM; nothing to accept
-      const news = { projectName: data.projectName, projectRole: data.projectRole, status: "CREATED" as const, seenByPm: false };
+      const news = { projectName: data.projectName, projectRole: data.projectRole, roleText: data.roleText, status: "CREATED" as const, seenByPm: false };
       await db.joinRequest.upsert({
         where: { userId_projectNameKey: { userId: user.id, projectNameKey } },
         create: { ...news, userId: user.id, projectNameKey },

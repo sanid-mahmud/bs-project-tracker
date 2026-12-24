@@ -27,7 +27,7 @@ export async function ProjectForm({ initial, id, mode }: { initial?: Record<stri
       fields={[
         { name: "projectName", label: "Project name", suggestions: mode ? undefined : names.map((n) => n.projectName), taken, autoComplete: "off" },
         { name: "description", label: "Project description (optional)", type: "textarea" },
-        { name: "projectRole", label: "My role in the project", options: Object.entries(ROLE_LABELS) },
+        { name: "projectRole", label: "My role in the project", options: Object.entries(ROLE_LABELS), other: "roleText" },
         { name: "startDate", label: "Start date", type: "date" },
         { name: "lastDate", label: "Project last date", type: "date" },
         { name: "gitLink", label: "Git link (optional, you can add it later)", type: "url" },
