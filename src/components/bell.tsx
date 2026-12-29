@@ -29,6 +29,35 @@ function ago(iso: string) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(new Date(iso));
 }
 
+/** The rows of the list, in the bell and on the "all notifications" page. */
+export function NoticeItems({ items, onPick }: { items: Notice[]; onPick?: () => void }) {
+  return items.map((n) => (
+    <li key={n.id} className={`flex gap-3 px-4 py-3 ${n.isNew ? "bg-blue-50/60" : "hover:bg-slate-50"}`}>
+      <span className="relative h-9 w-9 shrink-0">
+        {n.userId && <Avatar userId={n.userId} />}
+        <span aria-hidden className={`absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full text-white ring-2 ring-white ${TONES[n.tone][0]}`}>
+          <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 fill-none stroke-current" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d={TONES[n.tone][1]} /></svg>
+        </span>
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] leading-snug break-words text-slate-600">
+          <span className="font-semibold text-slate-900">{n.who}</span> {n.action} <span className="font-semibold text-slate-900">{n.project}</span>
+        </p>
+        {n.at && <p className="mt-0.5 text-xs text-slate-400">{ago(n.at)}</p>}
+        {n.join && <Link href={n.join} onClick={onPick} className="btn mt-2 rounded-lg px-3 py-1.5 text-xs">Join</Link>}
+        {n.decide && (
+          <form action={decideRequest} className="mt-2 flex gap-2">
+            <input type="hidden" name="id" value={n.decide} />
+            <button name="answer" value="accept" className="btn rounded-lg px-3 py-1.5 text-xs">Accept</button>
+            <button name="answer" value="reject" className="btn-light rounded-lg px-3 py-1.5 text-xs">Reject</button>
+          </form>
+        )}
+      </div>
+      {n.isNew && <span aria-label="New" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600" />}
+    </li>
+  ));
+}
+
 export function Bell({ items }: { items: Notice[] }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -87,32 +116,13 @@ export function Bell({ items }: { items: Notice[] }) {
           </div>
           {!items.length && <p className="px-4 py-8 text-center text-sm text-slate-500">No notifications yet.</p>}
           <ul className="max-h-[26rem] divide-y divide-slate-100 overflow-y-auto">
-            {items.map((n) => (
-              <li key={n.id} className={`flex gap-3 px-4 py-3 ${n.isNew ? "bg-blue-50/60" : "hover:bg-slate-50"}`}>
-                <span className="relative h-9 w-9 shrink-0">
-                  {n.userId && <Avatar userId={n.userId} />}
-                  <span aria-hidden className={`absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full text-white ring-2 ring-white ${TONES[n.tone][0]}`}>
-                    <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 fill-none stroke-current" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d={TONES[n.tone][1]} /></svg>
-                  </span>
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] leading-snug break-words text-slate-600">
-                    <span className="font-semibold text-slate-900">{n.who}</span> {n.action} <span className="font-semibold text-slate-900">{n.project}</span>
-                  </p>
-                  {n.at && <p className="mt-0.5 text-xs text-slate-400">{ago(n.at)}</p>}
-                  {n.join && <Link href={n.join} onClick={toggle} className="btn mt-2 rounded-lg px-3 py-1.5 text-xs">Join</Link>}
-                  {n.decide && (
-                    <form action={decideRequest} className="mt-2 flex gap-2">
-                      <input type="hidden" name="id" value={n.decide} />
-                      <button name="answer" value="accept" className="btn rounded-lg px-3 py-1.5 text-xs">Accept</button>
-                      <button name="answer" value="reject" className="btn-light rounded-lg px-3 py-1.5 text-xs">Reject</button>
-                    </form>
-                  )}
-                </div>
-                {n.isNew && <span aria-label="New" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600" />}
-              </li>
-            ))}
+            <NoticeItems items={items} onPick={close} />
           </ul>
+          {items.length > 0 && (
+            <Link href="/notifications" onClick={close} className="block border-t border-slate-200 px-4 py-3 text-center text-sm font-semibold text-blue-700 hover:bg-slate-50">
+              Show all
+            </Link>
+          )}
         </div>
       )}
     </div>

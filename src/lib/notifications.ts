@@ -14,13 +14,14 @@ export type Notice = {
   decide?: string; // join request waiting for the PM
 };
 
-export async function notices(user: { id: string; email: string; role: "PM" | "USER" }): Promise<Notice[]> {
+/** `all` gives the whole history; the bell only needs the latest ones. */
+export async function notices(user: { id: string; email: string; role: "PM" | "USER" }, all = false): Promise<Notice[]> {
   if (user.role === "PM") {
     const requests = await db.joinRequest.findMany({
       where: { status: { in: ["PENDING", "JOINED", "CREATED"] }, user: { archivedAt: null } },
       include: { user: { select: { fullName: true } } },
       orderBy: { updatedAt: "desc" },
-      take: 30,
+      take: all ? undefined : 30,
     });
     return requests.map((r) => {
       const base = { id: r.id, userId: r.userId, who: r.user.fullName, project: r.projectName, at: r.updatedAt.toISOString() };
@@ -33,7 +34,7 @@ export async function notices(user: { id: string; email: string; role: "PM" | "U
   const [asked, mine, decided, pms] = await Promise.all([
     db.project.findMany({ where: { invitedEmails: { has: user.email }, lastDate: { gte: new Date(today()) } }, orderBy: { createdAt: "desc" } }),
     db.projectEntry.findMany({ where: { OR: [{ userId: user.id }, { projectArchivedAt: { not: null } }] }, select: { projectNameKey: true } }),
-    db.joinRequest.findMany({ where: { userId: user.id, status: { in: ["ACCEPTED", "REJECTED"] } }, orderBy: { updatedAt: "desc" }, take: 10 }),
+    db.joinRequest.findMany({ where: { userId: user.id, status: { in: ["ACCEPTED", "REJECTED"] } }, orderBy: { updatedAt: "desc" }, take: all ? undefined : 10 }),
     db.user.findMany({ where: { role: "PM" }, select: { id: true, fullName: true }, take: 2 }),
   ]);
   const done = new Set(mine.map((e) => e.projectNameKey));
