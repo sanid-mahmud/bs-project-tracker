@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { db } from "./db";
 import { getProjects } from "./projects";
 
-/** The PM's Excel file: the totals, who did which projects, and the list of projects. No dates. */
+/** The PM's Excel file: each project with its team size and Git link, then each person, then the totals. No dates. */
 export async function buildReport() {
   const [running, finished, users] = await Promise.all([
     getProjects(),
@@ -18,18 +18,34 @@ export async function buildReport() {
   const style = (sheet: ExcelJS.Worksheet) => {
     sheet.getRow(1).font = { bold: true };
     sheet.views = [{ state: "frozen", ySplit: 1 }];
-    sheet.eachRow((row) => (row.alignment = { vertical: "top", wrapText: true }));
+    const line = { style: "thin", color: { argb: "FFBFBFBF" } } as const;
+    sheet.eachRow((row) =>
+      row.eachCell({ includeEmpty: true }, (cell) => {
+        cell.alignment = { vertical: "middle", wrapText: true };
+        cell.border = { top: line, left: line, bottom: line, right: line };
+      }),
+    );
   };
 
-  const total = book.addWorksheet("Total");
-  total.columns = [{ header: "What", width: 28 }, { header: "Total", width: 12 }];
-  total.addRows([
-    ["Members", users.length],
-    ["Projects", running.length + finished.length],
-    ["Running projects", running.length],
-    ["Finished projects", finished.length],
-  ]);
-  style(total);
+  const list = book.addWorksheet("Projects");
+  list.columns = [
+    { header: "No", width: 6 },
+    { header: "Project name", width: 48 },
+    { header: "Total members", width: 15 },
+    { header: "Git link", width: 70 },
+  ];
+  // everyone who is or was on the project, also someone who finished their own part early
+  const size = new Map<string, number>();
+  for (const u of users) for (const e of u.entries) size.set(e.projectNameKey, (size.get(e.projectNameKey) ?? 0) + 1);
+  // running ones first
+  [...running, ...finished].forEach((p, i) => {
+    const row = list.addRow([i + 1, p.name, size.get(p.key) ?? 0, p.gitLinks.join("\n")]);
+    // a cell holds one clickable link, so several are written one under another as text
+    if (p.gitLinks.length === 1) row.getCell(4).value = { text: p.gitLinks[0], hyperlink: p.gitLinks[0] };
+  });
+  style(list);
+  list.getColumn(4).font = { color: { argb: "FF1D4ED8" }, underline: true };
+  list.getCell("D1").font = { bold: true };
 
   const members = book.addWorksheet("Members");
   members.columns = [
@@ -53,23 +69,15 @@ export async function buildReport() {
   }
   style(members);
 
-  const list = book.addWorksheet("Project list");
-  list.columns = [
-    { header: "No", width: 6 },
-    { header: "Project name", width: 48 },
-    { header: "Status", width: 12 },
-    { header: "Total members", width: 15 },
-    { header: "Members", width: 60 },
-  ];
-  // everyone who is or was on the project, also someone who finished their own part early
-  const team = new Map<string, string[]>();
-  for (const u of users) for (const e of u.entries) team.set(e.projectNameKey, [...(team.get(e.projectNameKey) ?? []), u.fullName]);
-  const all = [...running.map((p) => [p, "Running"] as const), ...finished.map((p) => [p, "Finished"] as const)];
-  all.forEach(([p, status], i) => {
-    const names = team.get(p.key) ?? [];
-    list.addRow([i + 1, p.name, status, names.length, names.join(", ")]);
-  });
-  style(list);
+  const total = book.addWorksheet("Total");
+  total.columns = [{ header: "What", width: 28 }, { header: "Total", width: 12 }];
+  total.addRows([
+    ["Members", users.length],
+    ["Projects", running.length + finished.length],
+    ["Running projects", running.length],
+    ["Finished projects", finished.length],
+  ]);
+  style(total);
 
   return book;
 }
