@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MemberCard, type Member } from "./member-card";
 
-const EMPTY = { q: "", project: "", role: "", status: "" };
+const EMPTY = { q: "", project: "", role: "", id: "" };
 const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
 
 /** The member boxes with search and filters. Everyone is already on the page, so it narrows while you type. */
@@ -14,13 +14,12 @@ export function MemberList({ members }: { members: Member[] }) {
   const q = f.q.trim().toLowerCase();
 
   const found = members.filter((m) => {
+    if (f.id && m.id !== f.id) return false;
     if (q && ![m.name, m.bsId, m.email, ...m.projects.map((p) => p.name)].some((s) => s.toLowerCase().includes(q))) return false;
     // project and role have to be true of the same entry
-    if ((f.project || f.role) && !m.projects.some((p) => (!f.project || p.name === f.project) && (!f.role || p.role === f.role))) return false;
-    if (f.status) return m.projects.some((p) => !p.finished) === (f.status === "busy");
-    return true;
+    return !(f.project || f.role) || m.projects.some((p) => (!f.project || p.name === f.project) && (!f.role || p.role === f.role));
   });
-  const filtering = Boolean(q || f.project || f.role || f.status);
+  const filtering = Boolean(q || f.project || f.role || f.id);
 
   return (
     <>
@@ -34,10 +33,9 @@ export function MemberList({ members }: { members: Member[] }) {
           <option value="">All roles</option>
           {unique(all.map((p) => p.role)).map((r) => <option key={r}>{r}</option>)}
         </select>
-        <select value={f.status} onChange={(e) => set({ status: e.target.value })} aria-label="Status">
+        <select value={f.id} onChange={(e) => set({ id: e.target.value })} aria-label="Member">
           <option value="">Everyone</option>
-          <option value="busy">Has a running project</option>
-          <option value="free">No running project</option>
+          {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
         <button type="button" className="btn-light" onClick={() => setF(EMPTY)}>Clear</button>
       </div>
