@@ -30,13 +30,15 @@ export async function PmTable({ params, history }: { params: Filters; history: b
   const query = (changes: Record<string, string>) => `?${new URLSearchParams({ ...params, ...changes } as Record<string, string>)}`;
   const sort = params.sort ?? "last";
   const dir = params.dir === "desc" ? "desc" : "asc";
+  // each person's work description is read on the Members page, not in this table
+  const columns = COLUMNS.filter(([key]) => key !== "note");
 
   return (
     <div className="table-wrap">
       <table>
         <thead>
           <tr>
-            {COLUMNS.map(([key, label]) => (
+            {columns.map(([key, label]) => (
               <th key={key}>
                 <Link href={query({ sort: key, dir: sort === key && dir === "asc" ? "desc" : "asc" })}>
                   {label}{sort === key ? (dir === "asc" ? " ▲" : " ▼") : ""}
@@ -59,15 +61,15 @@ export async function PmTable({ params, history }: { params: Filters; history: b
                     <td rowSpan={span} className="bg-white align-middle whitespace-nowrap">{r.bsId}</td>
                   </>
                 )}
-                {COLUMNS.filter(([key]) => key !== "name" && key !== "bsId").map(([key]) => (
-                  <td key={key} className={key === "note" ? "max-w-56 min-w-40 break-words" : "whitespace-nowrap"}>
+                {columns.filter(([key]) => key !== "name" && key !== "bsId").map(([key]) => (
+                  <td key={key} className="whitespace-nowrap">
                     {key === "project" ? <ProjectTag name={r.project} color={colorOf(r.projectKey).soft} projectKey={history && !r.projectArchived ? undefined : r.projectKey} /> : key === "git" ? !r.git ? "—" : <a href={r.git} target="_blank" rel="noopener noreferrer" title={r.git} className="mx-auto block max-w-56 truncate text-blue-700 hover:underline">{r.git.replace("https://", "")}</a> : r[key]}
                   </td>
                 ))}
               </tr>
             );
           })}
-          {!rows.length && <tr><td colSpan={COLUMNS.length} className="text-slate-500">No entries.</td></tr>}
+          {!rows.length && <tr><td colSpan={columns.length} className="text-slate-500">No entries.</td></tr>}
         </tbody>
       </table>
     </div>
