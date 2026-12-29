@@ -3,7 +3,7 @@ import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { addLink, removeLink } from "@/app/actions/links";
-import { deleteWholeProject, editProject, finishProject, reopenProject } from "@/app/actions/pm";
+import { deleteWholeProject, editProject, finishProject, removeMember, reopenProject } from "@/app/actions/pm";
 import { ActionForm, ConfirmButton } from "@/components/forms";
 import { InviteBox } from "@/components/invite-box";
 import { ProjectHeading } from "@/components/project-cards";
@@ -122,7 +122,7 @@ export default async function ProjectPage({ searchParams }: { searchParams: Prom
           <div className="table-wrap">
             <table>
               <thead>
-                <tr>{["Name", "Role", "Department", "Start date", "Last date", ...(pm ? ["Note"] : [])].map((h) => <th key={h}>{h}</th>)}</tr>
+                <tr>{["Name", "Role", "Department", "Start date", "Last date", ...(pm ? ["Note", "Action"] : [])].map((h) => <th key={h}>{h}</th>)}</tr>
               </thead>
               <tbody>
                 {p.members.map((m) => (
@@ -133,6 +133,7 @@ export default async function ProjectPage({ searchParams }: { searchParams: Prom
                     <td className="whitespace-nowrap">{m.start}</td>
                     <td className="whitespace-nowrap">{m.last}</td>
                     {pm && <td>{m.note}</td>}
+                    {pm && <td><div className="flex justify-center"><ConfirmButton action={removeMember} id={m.id} label="Remove" question={`Remove ${m.name}?`} /></div></td>}
                   </tr>
                 ))}
               </tbody>
@@ -146,10 +147,11 @@ export default async function ProjectPage({ searchParams }: { searchParams: Prom
             {p.members.map((m) => (
               <li key={m.id} className="flex items-start gap-3 py-1">
                 <Avatar userId={m.userId} />
-                <div>
+                <div className="min-w-0 flex-1">
                 {pm ? <Link href={`/pm/person/${m.userId}`} className={link}>{m.name}</Link> : m.name} <span className="text-slate-500">· {m.detail}</span>
                 {pm && m.note && <p className="whitespace-pre-wrap text-slate-600">{m.note}</p>}
                 </div>
+                {pm && <ConfirmButton action={removeMember} id={m.id} label="Remove" question={`Remove ${m.name} from this project?`} />}
               </li>
             ))}
           </ul>

@@ -117,6 +117,30 @@ export async function editProject(_: v.FormState, form: FormData): Promise<v.For
   redirect(`/project?name=${encodeURIComponent(key)}`);
 }
 
+/** The PM takes one person off a project; the rest of the team is not touched. */
+export async function removeMember(form: FormData) {
+  await requirePm();
+  const entry = await db.projectEntry.findUnique({ where: { id: String(form.get("id")) }, include: { user: { select: { email: true } } } });
+  if (!entry) return;
+  const key = entry.projectNameKey;
+  await db.projectEntry.delete({ where: { id: entry.id } });
+  // so they can ask to join again, and an old invitation does not let them straight back in
+  await db.joinRequest.deleteMany({ where: { userId: entry.userId, projectNameKey: key } });
+  const plan = await db.project.findUnique({ where: { nameKey: key } });
+  if (plan) await db.project.update({ where: { nameKey: key }, data: { invitedEmails: plan.invitedEmails.filter((e) => e !== entry.user.email) } });
+
+  const left = await db.projectEntry.count({ where: { projectNameKey: key } });
+  // taking the last person off a running project must not delete the project itself
+  if (!left && !entry.projectArchivedAt && !plan) {
+    const { projectName, description, startDate, lastDate, gitLink } = entry;
+    await db.project.create({ data: { nameKey: key, name: projectName, description, startDate, lastDate, gitLink } });
+  }
+  // a finished project with nobody in its history is gone
+  if (!left && entry.projectArchivedAt) await db.project.deleteMany({ where: { nameKey: key } });
+  revalidatePath("/", "layout");
+  if (!left && entry.projectArchivedAt) redirect("/pm/finished");
+}
+
 /** For a project made by mistake: removes it for everyone. The PM or a member may. */
 export async function deleteWholeProject(form: FormData) {
   const user = await requireLogin();
