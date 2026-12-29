@@ -21,13 +21,28 @@ export function NameInput({ names, pm, defaultValue, ...input }: Props) {
     })
     .slice(0, 6);
 
-  const link = (n: KnownName) => {
-    const [href, text] = pm
+  // one row per project: who it is, its state, and the one thing to do about it
+  const row = (n: KnownName) => {
+    const [href, action] = pm
       ? [`/project?name=${encodeURIComponent(n.key)}`, "Open"]
       : n.mine
-        ? ["/projects", "In your projects"]
-        : [`/projects/new?join=1&name=${encodeURIComponent(n.name)}`, n.finished ? "Finished · Add in" : "Join it"];
-    return <Link href={href} className="shrink-0 font-semibold text-blue-700 underline">{text}</Link>;
+        ? ["/projects", "View"]
+        : [`/projects/new?join=1&name=${encodeURIComponent(n.name)}`, n.finished ? "Add in" : "Join"];
+    const [state, tone] = n.mine
+      ? ["In your projects", "bg-blue-500"]
+      : n.finished
+        ? ["Finished", "bg-slate-400"]
+        : ["Running", "bg-emerald-500"];
+    return (
+      <li key={n.key} className="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50">
+        <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">{n.name.slice(0, 2).toUpperCase()}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-slate-900">{n.name}</span>
+          <span className="flex items-center gap-1.5 text-xs text-slate-500"><span aria-hidden className={`h-1.5 w-1.5 rounded-full ${tone}`} />{state}</span>
+        </span>
+        <Link href={href} aria-label={`${action} ${n.name}`} className="shrink-0 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-50">{action}</Link>
+      </li>
+    );
   };
 
   return (
@@ -35,25 +50,21 @@ export function NameInput({ names, pm, defaultValue, ...input }: Props) {
       <input {...input} type="text" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={!!same || input["aria-invalid"]} />
       <div aria-live="polite">
         {same && (
-          <div className="mt-1 flex items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
-            <span className="min-w-0">
+          <div className="mt-2 overflow-hidden rounded-xl border border-red-200 bg-white shadow-sm">
+            <p className="border-b border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
               <b className="break-words">“{same.name}”</b> already exists.{" "}
               {same.mine ? "You already added it." : same.finished ? "It is finished." : "Use a different name."}
-            </span>
-            {link(same)}
+            </p>
+            <ul>{row(same)}</ul>
           </div>
         )}
         {similar.length > 0 && (
-          <div className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
-            <p className="font-semibold text-amber-800">Similar projects already here</p>
-            <ul>
-              {similar.map((n) => (
-                <li key={n.key} className="flex items-center justify-between gap-3 py-1">
-                  <span className="min-w-0 break-words">{n.name}</span>
-                  {link(n)}
-                </li>
-              ))}
-            </ul>
+          <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <p className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+              Similar projects already here
+              <span className="rounded-full bg-white px-2 py-0.5 text-slate-500 ring-1 ring-slate-200">{similar.length}</span>
+            </p>
+            <ul className="divide-y divide-slate-100">{similar.map(row)}</ul>
           </div>
         )}
       </div>
